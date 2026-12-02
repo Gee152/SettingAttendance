@@ -20,10 +20,50 @@
  * ============================================================================
  */
 
+import { SelectQueryBuilder } from "typeorm"
 import { AppDataSource } from "../../data-source"
 import { ProposalAssociation } from "../../domain/association/proposal"
+import type { ProposalVisibilityScope } from "../../domain/ucio/proposal"
 import { toProposalAssociation, toProposalModel } from "./transforme/proposal"
 import { ProposalModel } from "./entity/proposal.entity"
+
+export interface ProposalQueryFilters {
+    status?: string
+    holder?: string
+    cpf?: string
+    scope?: ProposalVisibilityScope
+}
+
+function applyProposalFilters(queryBuilder: SelectQueryBuilder<ProposalModel>, filters?: ProposalQueryFilters) {
+    if (filters?.status) {
+        queryBuilder.andWhere('proposal.status = :status', { status: filters.status })
+    }
+    if (filters?.holder) {
+        queryBuilder.andWhere('proposal.holder LIKE :holder', { holder: `%${filters.holder}%` })
+    }
+    if (filters?.cpf) {
+        queryBuilder.andWhere('proposal.cpf = :cpf', { cpf: filters.cpf })
+    }
+
+    const scope = filters?.scope
+    if (scope?.mode === 'SELLER') {
+        queryBuilder.andWhere('LOWER(proposal.broker) = LOWER(:scopeBroker)', {
+            scopeBroker: scope.brokerName || '',
+        })
+    } else if (scope?.mode === 'SUPERVISOR') {
+        const teamNames = (scope.teamBrokerNames || []).map((n) => n.trim().toLowerCase()).filter(Boolean)
+        if (teamNames.length > 0) {
+            queryBuilder.andWhere(
+                '(LOWER(proposal.supervisor) = LOWER(:scopeSup) OR LOWER(proposal.broker) IN (:...teamNames))',
+                { scopeSup: scope.supervisorName || '', teamNames }
+            )
+        } else {
+            queryBuilder.andWhere('LOWER(proposal.supervisor) = LOWER(:scopeSup)', {
+                scopeSup: scope.supervisorName || '',
+            })
+        }
+    }
+}
 
 async function createProposal(proposal: ProposalAssociation): Promise<ProposalAssociation> {
     const proposalTransformed = toProposalModel(proposal)
@@ -62,21 +102,13 @@ async function deleteProposal(proposalID: string): Promise<void> {
     }
 }
 
-async function listProposal(page?: number, limit?: number, filters?: { status?: string; holder?: string; cpf?: string }): Promise<ProposalAssociation[]> {
+async function listProposal(page?: number, limit?: number, filters?: ProposalQueryFilters): Promise<ProposalAssociation[]> {
     const repository = AppDataSource.getRepository(ProposalModel)
     
     const queryBuilder = repository.createQueryBuilder('proposal')
       .where('proposal.isActive = :isActive', { isActive: true })
     
-    if (filters?.status) {
-      queryBuilder.andWhere('proposal.status = :status', { status: filters.status })
-    }
-    if (filters?.holder) {
-      queryBuilder.andWhere('proposal.holder LIKE :holder', { holder: `%${filters.holder}%` })
-    }
-    if (filters?.cpf) {
-      queryBuilder.andWhere('proposal.cpf = :cpf', { cpf: filters.cpf })
-    }
+    applyProposalFilters(queryBuilder, filters)
     
     queryBuilder.orderBy('proposal.createdAt', 'DESC')
     
@@ -88,21 +120,13 @@ async function listProposal(page?: number, limit?: number, filters?: { status?: 
     return proposalsFromDb.map(proposal => toProposalAssociation(proposal))
 }
 
-async function countProposal(filters?: { status?: string; holder?: string; cpf?: string }): Promise<number> {
+async function countProposal(filters?: ProposalQueryFilters): Promise<number> {
     const repository = AppDataSource.getRepository(ProposalModel)
     
     const queryBuilder = repository.createQueryBuilder('proposal')
       .where('proposal.isActive = :isActive', { isActive: true })
     
-    if (filters?.status) {
-      queryBuilder.andWhere('proposal.status = :status', { status: filters.status })
-    }
-    if (filters?.holder) {
-      queryBuilder.andWhere('proposal.holder LIKE :holder', { holder: `%${filters.holder}%` })
-    }
-    if (filters?.cpf) {
-      queryBuilder.andWhere('proposal.cpf = :cpf', { cpf: filters.cpf })
-    }
+    applyProposalFilters(queryBuilder, filters)
     
     return await queryBuilder.getCount()
 }

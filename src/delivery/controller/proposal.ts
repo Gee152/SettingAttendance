@@ -4,7 +4,8 @@ import {
   GetProposalUseCaseRequest,
   UpdateProposalUseCaseRequest,
   DeleteProposalUseCaseRequest,
-  ListProposalUseCaseRequest
+  ListProposalUseCaseRequest,
+  buildVisibilityScope
 } from "../../domain/ucio/proposal"
 import { 
   CreateProposalUseCase, 
@@ -13,6 +14,7 @@ import {
   DeleteProposalUseCase, 
   ListProposalUseCase 
 } from "../../domain/usecase/ProposalUseCase"
+import { UserRole } from "../../domain/association/association"
 import { SuccessResponse } from "../response/response"
 
 class CreateProposalController {
@@ -24,7 +26,17 @@ class CreateProposalController {
             contractPrice, lead, plan, typeOfContract, office, 
             broker, admFee, supervisor, status } = req.body
 
-        console.log('req.body',req.body)
+        let effectiveBroker = broker
+        let effectiveSupervisor = supervisor
+
+        if (req.authUser?.role === UserRole.VENDEDOR) {
+            effectiveBroker = req.authUser.name
+            effectiveSupervisor = req.authUser.supervisorName || supervisor
+        } else if (req.authUser?.role === UserRole.SUPERVISOR) {
+            effectiveBroker = broker || req.authUser.name
+            effectiveSupervisor = supervisor || req.authUser.name
+        }
+
         const ucReq = new CreateProposalUseCaseRequest(
             address, codOperator, holder, 
             dependents, dependentsList, dateOfBirth, cpf, 
@@ -33,9 +45,8 @@ class CreateProposalController {
             email, contractReadjustment, contractImplementation, 
             billExpiration, contractPrice, lead,
             plan, typeOfContract, office, 
-            broker, admFee, supervisor, status
+            effectiveBroker, admFee, effectiveSupervisor, status
         )
-        console.log('ucReq',ucReq)
         const usecase = new CreateProposalUseCase()
         const ucRes = await usecase.execute(ucReq)
         new SuccessResponse().success(res, ucRes)
@@ -45,7 +56,8 @@ class CreateProposalController {
 class GetProposalController {
     async getProposal(req: Request, res: Response): Promise<void> {
         const { proposalID } = req.body
-        const ucReq = new GetProposalUseCaseRequest(proposalID)
+        const scope = buildVisibilityScope(req.authUser)
+        const ucReq = new GetProposalUseCaseRequest(proposalID, scope)
         const usecase = new GetProposalUseCase()
         const ucRes = await usecase.execute(ucReq)
         new SuccessResponse().success(res, ucRes)
@@ -62,12 +74,13 @@ class UpdateProposalController {
             plan, typeOfContract, office, broker, admFee, supervisor, status 
             } = req.body
 
+        const scope = buildVisibilityScope(req.authUser)
         const ucReq = new UpdateProposalUseCaseRequest(
             proposalID, address, codOperator, holder, dependents, dependentsList, dateOfBirth,
             cpf, identity, proposalNumber, whatsapp, zipCode,
             numberResident, UF, contact, email, contractReadjustment,
             contractImplementation, billExpiration, contractPrice, lead,
-            plan, typeOfContract, office, broker, admFee, supervisor, status
+            plan, typeOfContract, office, broker, admFee, supervisor, status, scope
         )
 
         const usecase = new UpdateProposalUseCase()
@@ -88,7 +101,9 @@ class DeleteProposalController {
 
 class ListProposalController {
     async listProposal(req: Request, res: Response): Promise<void> {
-        const ucReq = new ListProposalUseCaseRequest()
+        const { page, limit, status, holder, cpf } = req.body || {}
+        const scope = buildVisibilityScope(req.authUser)
+        const ucReq = new ListProposalUseCaseRequest(page, limit, status, holder, cpf, scope)
         const usecase = new ListProposalUseCase()
         const ucRes = await usecase.execute(ucReq)
         new SuccessResponse().success(res, ucRes)

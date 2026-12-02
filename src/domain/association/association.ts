@@ -68,12 +68,28 @@ class MessageAssociation {
   }
 }
 
+export enum UserRole {
+  VENDEDOR = 'VENDEDOR',
+  SUPERVISOR = 'SUPERVISOR',
+  GERENTE = 'GERENTE',
+  ROOT = 'ROOT',
+}
+
+export function normalizeUserRole(role?: string | null): UserRole {
+  const val = String(role || '').trim().toUpperCase()
+  if (val === '1' || val === 'ROOT' || val === 'ADMIN') return UserRole.ROOT
+  if (val === 'GERENTE' || val === 'MANAGER') return UserRole.GERENTE
+  if (val === 'SUPERVISOR') return UserRole.SUPERVISOR
+  return UserRole.VENDEDOR
+}
+
 class UserAssociation {
   public userID: string | null
   public name: string
   public email: string
   public passwordHash: string
   public role: string
+  public supervisorID: string | null
   public isActive: boolean
   public createdAt: Date
   public updatedAt: Date
@@ -86,13 +102,15 @@ class UserAssociation {
     role: string,
     isActive: boolean,
     createdAt: Date,
-    updatedAt: Date
+    updatedAt: Date,
+    supervisorID: string | null = null
   ) {
     this.userID = userID
     this.name = name
     this.email = email
     this.passwordHash = passwordHash
     this.role = role
+    this.supervisorID = supervisorID
     this.isActive = isActive
     this.createdAt = createdAt
     this.updatedAt = updatedAt

@@ -49,8 +49,8 @@ const INITIAL_DEFAULT_STEPS: KanbanStepAssociation[] = [
         true
     ),
     new KanbanStepAssociation(
-        "CONCLUIDAS",
-        "Concluídas",
+        "CLIENTE_ACOMPANHAMENTO",
+        "Cliente & Acompanhamento",
         "#10B981",
         "bg-emerald-500/15",
         "text-emerald-600 dark:text-emerald-400",
@@ -117,6 +117,13 @@ async function listKanbanStep(): Promise<KanbanStepAssociation[]> {
             const model = toKanbanStepModel(step)
             await repository.save(model)
         }
+    }
+
+    // Ensure existing CONCLUIDAS step label is migrated to "Cliente & Acompanhamento"
+    const concluidasStep = await repository.findOneBy({ stepId: "CONCLUIDAS" });
+    if (concluidasStep && concluidasStep.label !== "Cliente & Acompanhamento") {
+        concluidasStep.label = "Cliente & Acompanhamento";
+        await repository.save(concluidasStep);
     }
 
     const steps = await repository.find({

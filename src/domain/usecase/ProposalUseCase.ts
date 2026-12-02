@@ -3,7 +3,8 @@ import {
   GetProposalUseCaseRequest, GetProposalUseCaseResponse,
   UpdateProposalUseCaseRequest, UpdateProposalUseCaseResponse,
   DeleteProposalUseCaseRequest, DeleteProposalUseCaseResponse,
-  ListProposalUseCaseRequest, ListProposalUseCaseResponse
+  ListProposalUseCaseRequest, ListProposalUseCaseResponse,
+  canAccessProposal
 } from "../ucio/proposal"
 import {
   CreateProposalValidate, UpdateProposalValidate, GetProposalValidate, DeleteProposalValidate
@@ -84,6 +85,9 @@ export class GetProposalUseCase {
                 if (!proposal) {
                     return new GetProposalUseCaseResponse(null, new PreconditionError("Proposta não encontrada"))
                 }
+                if (!canAccessProposal(proposal, req.scope)) {
+                    return new GetProposalUseCaseResponse(null, new PreconditionError("Acesso negado: você não tem permissão para visualizar esta proposta."))
+                }
                 return new GetProposalUseCaseResponse(proposal, null)
             } else {
                 console.log(TAG_PRE_CONDITION_ERROR, error)
@@ -109,6 +113,9 @@ export class UpdateProposalUseCase {
             if (!error) {
                 const existingProposal = await this.getRepository.getProposal(req.proposalID)
                 if (existingProposal) {
+                    if (!canAccessProposal(existingProposal, req.scope)) {
+                        return new UpdateProposalUseCaseResponse(null, new PreconditionError("Acesso negado: você não tem permissão para editar esta proposta."))
+                    }
                     const proposalAssoc = new ProposalAssociation(
                         req.proposalID, 
                         req.address, 
@@ -184,11 +191,12 @@ export class ListProposalUseCase {
     async execute(req: ListProposalUseCaseRequest): Promise<ListProposalUseCaseResponse> {
         try {
             const page = req.page || 1
-            const limit = req.limit || 10
+            const limit = req.limit || 500
             const filters = {
                 status: req.status,
                 holder: req.holder,
-                cpf: req.cpf
+                cpf: req.cpf,
+                scope: req.scope
             }
 
             const [proposals, total] = await Promise.all([

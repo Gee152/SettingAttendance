@@ -6,6 +6,7 @@ import {
 import { getPermissionsByUser, updatePermissionsByUser } from "../../infra/database/permission"
 import { getUser, listUser } from "../../infra/database/user"
 import { PreconditionError, InternalServerError } from "../association/error"
+import { UserRole, normalizeUserRole } from "../association/association"
 
 export class GetPermissionsUseCase {
   async execute(req: GetPermissionsRequest): Promise<GetPermissionsResponse> {
@@ -28,11 +29,12 @@ export class UpdatePermissionsUseCase {
         return new UpdatePermissionsResponse(false, [], new PreconditionError("targetUserID é obrigatório"))
       }
 
-      // Check if requester is Root or Admin
+      // Check if requester is Root or Gerente
       if (req.requesterID) {
         const requester = await getUser(req.requesterID)
-        if (requester && requester.role !== '1' && (requester.role as any) !== 1 && requester.role !== 'Root' && requester.role !== 'Admin') {
-          return new UpdatePermissionsResponse(false, [], new PreconditionError("Apenas usuários com perfil Root podem alterar permissões."))
+        const requesterRole = normalizeUserRole(requester?.role)
+        if (requester && requesterRole !== UserRole.ROOT && requesterRole !== UserRole.GERENTE) {
+          return new UpdatePermissionsResponse(false, [], new PreconditionError("Apenas usuários com perfil Root ou Gerente podem alterar permissões."))
         }
       }
 
@@ -53,6 +55,7 @@ export class ListUsersUseCase {
         name: u.name,
         email: u.email,
         role: u.role,
+        supervisorID: u.supervisorID ?? null,
         isActive: u.isActive
       }))
       return new ListUsersResponse(sanitized, null)

@@ -1,4 +1,4 @@
-import { createProposal, getProposal, updateProposal, deleteProposal, listProposal, countProposal } from "../../infra/database/proposal"
+import { createProposal, getProposal, updateProposal, deleteProposal, listProposal, countProposal, type ProposalQueryFilters } from "../../infra/database/proposal"
 import { ProposalAssociation } from "../association/proposal"
 
 class CreateProposalRepository {
@@ -26,11 +26,11 @@ class DeleteProposalRepository {
 }
 
 class ListProposalRepository {
-    async listProposal(page?: number, limit?: number, filters?: { status?: string; holder?: string; cpf?: string }): Promise<ProposalAssociation[]> {
+    async listProposal(page?: number, limit?: number, filters?: ProposalQueryFilters): Promise<ProposalAssociation[]> {
         return await listProposal(page, limit, filters)
     }
 
-    async countProposal(filters?: { status?: string; holder?: string; cpf?: string }): Promise<number> {
+    async countProposal(filters?: ProposalQueryFilters): Promise<number> {
         return await countProposal(filters)
     }
 }

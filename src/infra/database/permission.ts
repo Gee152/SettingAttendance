@@ -1,5 +1,7 @@
 import { AppDataSource } from "../../data-source"
 import { PermissionEntity } from "./entity/permission.entity"
+import { UserEntity } from "./entity/user.entity"
+import { UserRole, normalizeUserRole } from "../../domain/association/association"
 import { v4 as uuidv4 } from "uuid"
 
 const DEFAULT_MODULES = [
@@ -12,21 +14,56 @@ const DEFAULT_MODULES = [
   "settings"
 ]
 
-export async function getPermissionsByUser(userID: string): Promise<PermissionEntity[]> {
+export function getDefaultPermissionFlagsForRole(
+  module: string,
+  role?: string | null
+): { canRead: boolean; canWrite: boolean; canDelete: boolean } {
+  const normalized = normalizeUserRole(role)
+
+  if (normalized === UserRole.ROOT || normalized === UserRole.GERENTE) {
+    return { canRead: true, canWrite: true, canDelete: true }
+  }
+
+  if (normalized === UserRole.SUPERVISOR) {
+    const canManageTeam = ["dashboard", "kanban", "proposals", "contacts", "messages", "campaigns"].includes(module)
+    return {
+      canRead: canManageTeam,
+      canWrite: canManageTeam,
+      canDelete: false
+    }
+  }
+
+  // VENDEDOR: acesso somente ao Kanban (cards, novos leads e prospectos)
+  const isKanban = module === "kanban"
+  return {
+    canRead: isKanban,
+    canWrite: isKanban,
+    canDelete: false
+  }
+}
+
+export async function getPermissionsByUser(userID: string, explicitRole?: string | null): Promise<PermissionEntity[]> {
   const repo = AppDataSource.getRepository(PermissionEntity)
   let permissions = await repo.findBy({ userID })
 
   if (!permissions || permissions.length === 0) {
-    // Populate default permissions (all true) if user has no explicit permissions in DB
+    let roleToUse = explicitRole ?? null
+    if (!roleToUse) {
+      const userRepo = AppDataSource.getRepository(UserEntity)
+      const user = await userRepo.findOneBy({ userID })
+      roleToUse = user?.role ?? UserRole.VENDEDOR
+    }
+
     permissions = []
     for (const mod of DEFAULT_MODULES) {
+      const flags = getDefaultPermissionFlagsForRole(mod, roleToUse)
       const p = repo.create({
         permissionID: uuidv4(),
         userID,
         module: mod,
-        canRead: true,
-        canWrite: true,
-        canDelete: true
+        canRead: flags.canRead,
+        canWrite: flags.canWrite,
+        canDelete: flags.canDelete
       })
       await repo.save(p)
       permissions.push(p)

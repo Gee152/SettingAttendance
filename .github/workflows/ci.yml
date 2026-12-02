@@ -1,0 +1,118 @@
+name: Backend CI (Express & PostgreSQL)
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Typecheck & Quality Checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Código
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Instalar Dependências
+        run: npm ci
+
+      - name: Checagem de Tipos TypeScript (tsc)
+        run: npx tsc --noEmit
+
+  integration:
+    name: Database Integration & Migration Test
+    needs: validate
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: messaging_app
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout Código
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Instalar Dependências
+        run: npm ci
+
+      - name: Testar Conexão com o Banco PostgreSQL
+        env:
+          DB_HOST: localhost
+          DB_PORT: 5432
+          DB_USERNAME: postgres
+          DB_PASSWORD: postgres
+          DB_DATABASE: messaging_app
+          JWT_SECRET: chave_secreta_de_teste_ci_github_actions_super_segura_2026
+        run: |
+          node -e "
+            const { Client } = require('pg');
+            const client = new Client({
+              host: process.env.DB_HOST,
+              port: Number(process.env.DB_PORT),
+              user: process.env.DB_USERNAME,
+              password: process.env.DB_PASSWORD,
+              database: process.env.DB_DATABASE,
+            });
+            client.connect()
+              .then(() => {
+                console.log('Conexão com PostgreSQL bem-sucedida!');
+                return client.end();
+              })
+              .catch((err) => {
+                console.error('Falha ao conectar no PostgreSQL:', err);
+                process.exit(1);
+              });
+          "
+
+      - name: Executar Testes Unitários (UseCases & RBAC)
+        env:
+          DB_HOST: localhost
+          DB_PORT: 5432
+          DB_USERNAME: postgres
+          DB_PASSWORD: postgres
+          DB_DATABASE: messaging_app
+          JWT_SECRET: chave_secreta_de_teste_ci_github_actions_super_segura_2026
+        run: npm test
+
+  security-audit:
+    name: Security Vulnerability Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Código
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Auditoria de Segurança NPM
+        run: npm audit --audit-level=critical || true

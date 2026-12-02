@@ -10,7 +10,8 @@ function toUserEntity(m: UserEntity): UserAssociation {
     m.role,
     m.isActive,
     m.createdAt,
-    m.updatedAt
+    m.updatedAt,
+    m.supervisorID ?? null
   )
 }
 
@@ -23,9 +24,9 @@ function toUserModel(e: UserAssociation): UserEntity {
     e.role,
     e.isActive,
     e.createdAt,
-    e.updatedAt
+    e.updatedAt,
+    e.supervisorID ?? null
   )
 }
 
-
-export {toUserEntity, toUserModel}
+export { toUserEntity, toUserModel }

@@ -1,5 +1,5 @@
 import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, OneToMany } from 'typeorm'
-import * as bcrypt from 'bcrypt'
+import * as bcrypt from 'bcryptjs'
 
 @Entity({ schema: 'public', name: 'users' })
 export class UserEntity {
@@ -15,8 +15,11 @@ export class UserEntity {
   @Column({ name: 'passwordHash' })
     public passwordHash!: string
 
-  @Column({ default: '0' })
+  @Column({ default: 'VENDEDOR' })
     public role!: string
+
+  @Column({ name: 'supervisor_id', type: 'varchar', length: 255, nullable: true })
+    public supervisorID!: string | null
 
   @Column({ default: false })
     public isActive!: boolean
@@ -36,12 +39,14 @@ export class UserEntity {
     isActive: boolean,
     createdAt: Date,
     updatedAt: Date,
+    supervisorID: string | null = null,
   ) {
     this.userID = userID
     this.name = name
     this.email = email
     this.passwordHash = passwordHash
-    this.role = role || '0'
+    this.role = role || 'VENDEDOR'
+    this.supervisorID = supervisorID
     this.isActive = isActive || false
     this.createdAt = createdAt
     this.updatedAt = updatedAt

@@ -1,5 +1,56 @@
 import { ProposalAssociation, Dependent, ProposalStatus } from "../association/proposal"
 import { ErrorEntity } from "../association/error"
+import { UserRole } from "../association/association"
+
+export interface ProposalVisibilityScope {
+    mode: "ALL" | "SELLER" | "SUPERVISOR"
+    brokerName?: string
+    supervisorName?: string
+    teamBrokerNames?: string[]
+}
+
+export function buildVisibilityScope(authUser?: {
+    name: string
+    role: UserRole
+    teamBrokerNames?: string[]
+}): ProposalVisibilityScope | undefined {
+    if (!authUser) return undefined
+    if (authUser.role === UserRole.ROOT || authUser.role === UserRole.GERENTE) {
+        return { mode: "ALL" }
+    }
+    if (authUser.role === UserRole.SUPERVISOR) {
+        return {
+            mode: "SUPERVISOR",
+            supervisorName: authUser.name,
+            teamBrokerNames: authUser.teamBrokerNames?.length ? authUser.teamBrokerNames : [authUser.name],
+        }
+    }
+    return {
+        mode: "SELLER",
+        brokerName: authUser.name,
+    }
+}
+
+export function canAccessProposal(proposal: ProposalAssociation, scope?: ProposalVisibilityScope): boolean {
+    if (!scope || scope.mode === "ALL") return true
+
+    const propBroker = (proposal.broker || "").trim().toLowerCase()
+    const propSupervisor = (proposal.supervisor || "").trim().toLowerCase()
+
+    if (scope.mode === "SELLER") {
+        const target = (scope.brokerName || "").trim().toLowerCase()
+        return Boolean(target && propBroker === target)
+    }
+
+    if (scope.mode === "SUPERVISOR") {
+        const supName = (scope.supervisorName || "").trim().toLowerCase()
+        if (supName && propSupervisor === supName) return true
+        const teamSet = new Set((scope.teamBrokerNames || []).map((n) => n.trim().toLowerCase()).filter(Boolean))
+        return teamSet.has(propBroker)
+    }
+
+    return false
+}
 
 class CreateProposalUseCaseRequest {
     public address: string
@@ -79,9 +130,11 @@ class CreateProposalUseCaseResponse {
 
 class GetProposalUseCaseRequest {
     public proposalID: string
+    public scope?: ProposalVisibilityScope
 
-    constructor(proposalID: string) {
+    constructor(proposalID: string, scope?: ProposalVisibilityScope) {
         this.proposalID = proposalID
+        this.scope = scope
     }
 }
 
@@ -124,13 +177,15 @@ class UpdateProposalUseCaseRequest {
     public admFee: number
     public supervisor: string
     public status: ProposalStatus
+    public scope?: ProposalVisibilityScope
 
     constructor(
         proposalID: string, address: string, codOperator: string, holder: string, dependents: boolean, dependentsList: Dependent[] | null, dateOfBirth: Date,
         cpf: string, identity: string | null, proposalNumber: string, whatsapp: string, zipCode: string,
         numberResident: string, UF: string, contact: string, email: string, contractReadjustment: Date,
         contractImplementation: Date, billExpiration: Date, contractPrice: number, lead: string,
-        plan: string, typeOfContract: string, office: string, broker: string, admFee: number, supervisor: string, status: ProposalStatus
+        plan: string, typeOfContract: string, office: string, broker: string, admFee: number, supervisor: string, status: ProposalStatus,
+        scope?: ProposalVisibilityScope
     ) {
         this.proposalID = proposalID
         this.address = address
@@ -160,6 +215,7 @@ class UpdateProposalUseCaseRequest {
         this.admFee = admFee
         this.supervisor = supervisor
         this.status = status
+        this.scope = scope
     }
 }
 
@@ -195,13 +251,15 @@ class ListProposalUseCaseRequest {
     public status?: string
     public holder?: string
     public cpf?: string
+    public scope?: ProposalVisibilityScope
 
-    constructor(page?: number, limit?: number, status?: string, holder?: string, cpf?: string) {
+    constructor(page?: number, limit?: number, status?: string, holder?: string, cpf?: string, scope?: ProposalVisibilityScope) {
         this.page = page
         this.limit = limit
         this.status = status
         this.holder = holder
         this.cpf = cpf
+        this.scope = scope
     }
 }
 

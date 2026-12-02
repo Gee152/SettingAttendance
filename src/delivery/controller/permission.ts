@@ -17,7 +17,8 @@ export class GetPermissionsController {
 export class UpdatePermissionsController {
   async updatePermissions(req: Request, res: Response): Promise<void> {
     const { requesterID, targetUserID, permissions } = req.body
-    const ucReq = new UpdatePermissionsRequest(requesterID, targetUserID, permissions)
+    const effectiveRequesterID = req.authUser?.userID || requesterID
+    const ucReq = new UpdatePermissionsRequest(effectiveRequesterID, targetUserID, permissions)
     const useCase = new UpdatePermissionsUseCase()
 
     const ucRes = await useCase.execute(ucReq)

@@ -10,14 +10,13 @@ import {
 } from "../ucio/user"
 import { CreateUserValidate, DeleteUserValidate, GetLoginUserValidate, UpdateUserValidate, CheckEmailExistsUserValidate, StartSessionWhatsAppValidate, GetUserValidate } from "../validate/user"
 import { PreconditionError, InternalServerError, TAG_PRE_CONDITION_ERROR, TAG_INTERNAL_SERVER_ERROR } from "../association/error"
+import { normalizeUserRole } from "../association/association"
 import { UserTokenPayload } from "../association/UserTokenPayload"
-import bcrypt from 'bcrypt'
+import { getPermissionsByUser } from "../../infra/database/permission"
+import bcrypt from 'bcryptjs'
 import { v4 as uuidv4 } from 'uuid'
 import jwt from 'jsonwebtoken'
-import dotenv from 'dotenv'
-
-dotenv.config()
-const JWT_SECRET = process.env.JWT_SECRET
+import { getJwtSecret } from "../../config/env"
 
 export class CreateUserUseCase {
   constructor(
@@ -36,16 +35,21 @@ export class CreateUserUseCase {
         }
 
         const hashedPassword = await bcrypt.hash(req.passwordHash, 10)
+        const normalizedRole = req.role ? normalizeUserRole(req.role) : 'VENDEDOR'
         const user = await this.repository.createUser({
           userID: uuidv4(),
           name: req.name,
           email: req.email,
           passwordHash: hashedPassword,
-          role: '0',
-          isActive: false,
+          role: normalizedRole,
+          supervisorID: req.supervisorID ?? null,
+          isActive: true,
           createdAt: new Date(),
           updatedAt: new Date()
         })
+        if (user.userID) {
+          await getPermissionsByUser(user.userID, normalizedRole)
+        }
         return new CreateUserUseCaseResponse(user, null)
       } else {
         console.log(TAG_PRE_CONDITION_ERROR, error)
@@ -77,9 +81,11 @@ export class LoginUserUseCase {
         const payload: UserTokenPayload = {
           userID: user.userID,
           name: user.name,
-          email: user.email
+          email: user.email,
+          role: user.role,
+          supervisorID: user.supervisorID ?? null
         }
-        const token = jwt.sign(payload, JWT_SECRET as string, { expiresIn: '7d' })
+        const token = jwt.sign(payload, getJwtSecret(), { expiresIn: '7d' })
 
         return new GetLoginUserUseCaseResponse(token, user, null)
       } else {
@@ -109,6 +115,12 @@ export class UpdateUserUseCase {
           updateUser.name = req.name
           updateUser.email = req.email
           updateUser.passwordHash = req.passwordHash
+          if (req.role !== undefined) {
+            updateUser.role = normalizeUserRole(req.role)
+          }
+          if (req.supervisorID !== undefined) {
+            updateUser.supervisorID = req.supervisorID
+          }
           updateUser.updatedAt = now
           await this.repository.updateUser(updateUser)
         }

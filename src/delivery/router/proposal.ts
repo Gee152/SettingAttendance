@@ -3,19 +3,23 @@ import {
   CreateProposalController, GetProposalController, UpdateProposalController,
   DeleteProposalController, ListProposalController
 } from "../controller/proposal"
-//import { ExportProposalController } from "../controller/exportProposal"
+import { requireAuth, requireRoles } from "../middleware/authMiddleware"
+import { UserRole } from "../../domain/association/association"
 
 class proposalRouter {
 	private _router = express.Router()
 
 	constructor() {
-		this._router.post('/createProposal', new CreateProposalController().createProposal)
-		this._router.post('/getProposal', new GetProposalController().getProposal)
-		this._router.post('/listProposal', new ListProposalController().listProposal)
-		this._router.post('/updatedProposal', new UpdateProposalController().updateProposal)
-		this._router.post('/deleteProposal', new DeleteProposalController().deleteProposal)
-		//this._router.post('/exportProposalCSV', new ExportProposalController().exportCSV)
-		//this._router.post('/exportProposalPDF', new ExportProposalController().exportPDF)
+		this._router.post('/createProposal', requireAuth, new CreateProposalController().createProposal)
+		this._router.post('/getProposal', requireAuth, new GetProposalController().getProposal)
+		this._router.post('/listProposal', requireAuth, new ListProposalController().listProposal)
+		this._router.post('/updatedProposal', requireAuth, new UpdateProposalController().updateProposal)
+		this._router.post(
+			'/deleteProposal',
+			requireAuth,
+			requireRoles(UserRole.SUPERVISOR, UserRole.GERENTE, UserRole.ROOT),
+			new DeleteProposalController().deleteProposal
+		)
 	}
 
 	public getRouter(): express.Router {

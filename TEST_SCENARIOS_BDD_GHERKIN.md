@@ -117,9 +117,9 @@ Cenário: Exibição de estado vazio limpo
 
 ### 🧪 Cenário 4.1: Cadastro de Novo Usuário e Configuração Imediata
 ```gherkin
-Cenário: Criação de usuário e atribuição de permissões no path "/setting"
+Cenário: Criação de usuário e atribuição de permissões no path "/dashboard/settings"
   Dado que o usuário logado possui perfil Root Master ("1")
-  E acessa a rota "/setting"
+  E acessa a rota "/dashboard/settings"
   Quando clica no botão "+ Criar Novo Usuário"
   E preenche o nome, e-mail, senha e perfil de acesso
   E submete o formulário de cadastro
@@ -128,3 +128,75 @@ Cenário: Criação de usuário e atribuição de permissões no path "/setting"
   E o administrador pode alternar as permissões de "Leitura", "Escrita" e "Exclusão" nos 7 módulos
   E ao clicar em "Salvar Matriz de Permissões", as alterações devem ser salvas com sucesso
 ```
+
+---
+
+## 🎯 Funcionalidade: Gestão de Reajustes Contratuais Anuais (1 Ano & 2 Anos)
+
+### 🧪 Cenário 5.1: Aviso Automático ao Corretor Responsável por Contratos de 1 e 2 Anos
+```gherkin
+Cenário: Geração de alertas de reajuste anual para o corretor responsável
+  Dado que o banco PostgreSQL possui contratos ativos implantados há 1 ano ("PROP-2025-101") e 2 anos ("PROP-2024-201")
+  E o corretor responsável pelo contrato é "gabriel victor camara campos"
+  Quando a API "POST /listProposal" retorna todas as propostas ativas (limite padrão 500)
+  Então o motor "analyzeProposalReadjustment" deve identificar os ciclos de "1º Ano Completo" e "2º Ano Completo"
+  E classificar a urgência como "Reajuste Vencido", "Reajuste Hoje!", "Urgente (<= 10 dias)" ou "Próximo (<= 30 dias)"
+  E o componente "NotificationBell" na TopBar deve exibir o contador na aba "Sob Minha Gestão"
+  E o Dashboard principal deve exibir o "Banner de Aviso ao Corretor Responsável" com atalho para WhatsApp
+```
+
+### 🧪 Cenário 5.2: Paginação e Limite Padrão no Endpoint `POST /listProposal`
+```gherkin
+Cenário: Retorno completo de contratos históricos sem truncamento em 10 registros
+  Dado que existem mais de 10 propostas ativas cadastradas no PostgreSQL (incluindo contratos de 1 e 2 anos atrás)
+  Quando o cliente realiza uma requisição "POST /listProposal" sem especificar "limit"
+  Então o "ListProposalUseCase" deve aplicar o limite padrão de 500 registros na página 1
+  E retornar todos os contratos ativos históricos juntamente com os recentes
+  Quando o cliente envia "{ page: 1, limit: 3, status: 'APROVADO' }"
+  Então o "ListProposalController" deve repassar os parâmetros e retornar exatamente 3 registros filtrados
+```
+
+---
+
+## 🎯 Funcionalidade: Kanban Minimalista & Perfil Unificado em Configurações
+
+### 🧪 Cenário 6.1: Modo Colunas Minimalistas e Navegação de Perfil Unificada
+```gherkin
+Cenário: Alternância de visualização minimalista no Kanban e acesso direto às configurações da conta
+  Dado que o usuário está autenticado no sistema
+  Quando acessa "/dashboard/kanban" e seleciona "Colunas Minimalistas"
+  Então os prospectos devem ser renderizados em colunas verticais compactas com drag-and-drop por etapa
+  Quando clica na cápsula do seu usuário na TopBar
+  Então o navegador deve navegar diretamente para "/dashboard/settings" sem modal intermediário
+  E permitir edição inline de nome, e-mail e senha com sincronização imediata no contexto de autenticação
+```
+
+---
+
+## 🎯 Funcionalidade: Hierarquia RBAC (Vendedor → Supervisor → Gerente/Root) & Escopo de Dados
+
+### 🧪 Cenário 7.1: Restrição do Vendedor ao Kanban e Visibilidade Hierárquica no Backend
+```gherkin
+Cenário: Isolamento de dados por nível hierárquico e conversão de venda no Kanban
+  Dado que existem usuários com papéis "VENDEDOR" (vinculados ao supervisor), "SUPERVISOR", "GERENTE" e "ROOT"
+  Quando um "VENDEDOR" consulta "POST /listProposal" com seu token JWT
+  Então o backend deve retornar apenas propostas/cards atribuídas a ele próprio ("broker")
+  E retornar HTTP 403 se tentar excluir propostas ("POST /deleteProposal")
+  Quando um "SUPERVISOR" consulta "POST /listProposal" com seu token JWT
+  Então o backend deve retornar suas vendas e as dos vendedores subordinados vinculados pelo "supervisor_id"
+  Quando "GERENTE" ou "ROOT" consulta "POST /listProposal" ou acessa "/dashboard/analytics"
+  Então deve visualizar todas as vendas com filtros e gráfico por Vendedor e Supervisor (quem vendeu, quando, produto e valor)
+```
+
+---
+
+## ⚙️ Execução dos Testes Automatizados (Backend)
+
+* **Testes Unitários (UseCases & Repositórios Mockados):**
+  ```bash
+  cd SettingAttendance && npm test
+  ```
+* **Testes de Integração HTTP + PostgreSQL Real:**
+  ```bash
+  cd SettingAttendance && npm run test:integration
+  ```

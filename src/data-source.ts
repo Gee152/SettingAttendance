@@ -7,31 +7,73 @@ import { ProposalModel } from './infra/database/entity/proposal.entity'
 import { PermissionEntity } from './infra/database/entity/permission.entity'
 import { KanbanStepModel } from './infra/database/entity/kanbanStep.entity'
 import { StepProspectoEntity } from './infra/database/entity/stepProspecto.entity'
-import * as dotenv from 'dotenv'
+import { getDatabaseConfig } from './config/env'
 
-dotenv.config()
+const dbConfig = getDatabaseConfig()
 
 export const AppDataSource = new DataSource({
   type: 'postgres',
-  host: process.env.DB_HOST || 'localhost',
-  port: Number(process.env.DB_PORT) || 5432,
-  username: process.env.DB_USERNAME || 'postgres',
-  password: process.env.DB_PASSWORD || 'postgres',
-  database: process.env.DB_DATABASE || 'messaging_app',
-  entities: [UserEntity, ContactEntity, MessageEntity, CampaignEntity, ProposalModel, PermissionEntity, KanbanStepModel, StepProspectoEntity],
+  ...(dbConfig.url
+    ? { url: dbConfig.url }
+    : {
+        host: dbConfig.host,
+        port: dbConfig.port,
+        username: dbConfig.username,
+        password: dbConfig.password,
+        database: dbConfig.database,
+      }),
+  ssl: dbConfig.ssl,
+  entities: [
+    UserEntity,
+    ContactEntity,
+    MessageEntity,
+    CampaignEntity,
+    ProposalModel,
+    PermissionEntity,
+    KanbanStepModel,
+    StepProspectoEntity,
+  ],
   migrations: ['src/migration/*.ts'],
-  synchronize: true, // Only for development true!
+  synchronize: dbConfig.synchronize,
   dropSchema: false,
   logging: false,
+  extra: {
+    max: dbConfig.poolMax,
+    connectionTimeoutMillis: 10000,
+    idleTimeoutMillis: 10000,
+  },
 })
 
-async function initializeDataSource() {
-  try {
-    await AppDataSource.initialize()
-    console.log('DB conectado!')
-  } catch (err) {
-    console.error('Erro ao conectar no DB', err)
+let initPromise: Promise<DataSource> | null = null
+
+/**
+ * Ensures TypeORM DataSource is initialized once per runtime instance.
+ * Prevents cold-start race conditions in Serverless environments.
+ */
+export async function ensureDataSourceInitialized(): Promise<DataSource> {
+  if (AppDataSource.isInitialized) {
+    return AppDataSource
   }
+
+  if (!initPromise) {
+    initPromise = AppDataSource.initialize()
+      .then((ds) => {
+        console.log('DB conectado!')
+        return ds
+      })
+      .catch((err) => {
+        initPromise = null
+        console.error('Erro ao conectar no DB', err)
+        throw err
+      })
+  }
+
+  return initPromise
 }
 
-initializeDataSource()
+// Eager initialization for local dev / persistent server; serverless awaits ensureDataSourceInitialized()
+if (process.env.VERCEL !== '1' && process.env.NODE_ENV !== 'test') {
+  ensureDataSourceInitialized().catch(() => {
+    // Error already logged in ensureDataSourceInitialized
+  })
+}

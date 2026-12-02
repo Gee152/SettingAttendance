@@ -5,8 +5,8 @@ import { Request, Response } from 'express'
 
 class CreateUserRegisterController {
   async createUser(req: Request, res: Response): Promise<void> {
-    const { name, email, password } = req.body
-    const ucReq = new CreateUserUseCaseRequest(name, email, password)
+    const { name, email, password, role, supervisorID } = req.body
+    const ucReq = new CreateUserUseCaseRequest(name, email, password, role, supervisorID)
     const useCase = new CreateUserUseCase()
 
     const ucRes = await useCase.execute(ucReq)
@@ -27,8 +27,8 @@ class LoginUserController {
 
 class UpdateUserController {
   async updateUser(req: Request, res: Response): Promise<void> {
-    const { userID, name, email, password } = req.body
-    const ucReq = new UpdateUserUseCaseRequest(userID, name, email, password)
+    const { userID, name, email, password, role, supervisorID } = req.body
+    const ucReq = new UpdateUserUseCaseRequest(userID, name, email, password, role, supervisorID)
     const useCase = new UpdateUserUseCase()
 
     const ucRes = await useCase.execute(ucReq)

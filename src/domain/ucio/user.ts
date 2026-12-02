@@ -5,11 +5,15 @@ class CreateUserUseCaseRequest {
   public name: string
   public email: string
   public passwordHash: string
+  public role?: string
+  public supervisorID?: string | null
 
-  constructor(name: string, email: string, passwordHash: string) {
-    this.name = name,
-    this.email = email,
+  constructor(name: string, email: string, passwordHash: string, role?: string, supervisorID?: string | null) {
+    this.name = name
+    this.email = email
     this.passwordHash = passwordHash
+    this.role = role
+    this.supervisorID = supervisorID ?? null
   }
 }
 
@@ -50,12 +54,23 @@ class UpdateUserUseCaseRequest {
   public name: string
   public email: string
   public passwordHash: string
+  public role?: string
+  public supervisorID?: string | null
 
-  constructor(userID: string, name: string, email: string, passwordHash: string) {
-    this.userID = userID,
-    this.name = name,
-    this.email = email,
+  constructor(
+    userID: string,
+    name: string,
+    email: string,
+    passwordHash: string,
+    role?: string,
+    supervisorID?: string | null
+  ) {
+    this.userID = userID
+    this.name = name
+    this.email = email
     this.passwordHash = passwordHash
+    this.role = role
+    this.supervisorID = supervisorID
   }
 }
 
