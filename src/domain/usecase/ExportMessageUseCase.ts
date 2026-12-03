@@ -1,7 +1,7 @@
 import { ListMessageRepository } from "../repository/message"
 import * as fastcsv from 'fast-csv'
-import pdfMake from 'pdfmake'
-import { TDocumentDefinitions } from 'pdfmake/interfaces'
+import type { TDocumentDefinitions } from 'pdfmake/interfaces'
+import { loadPdfMake } from './pdfmake-loader'
 import path from 'path'
 
 export class ExportMessageCSVUseCase {
@@ -54,6 +54,7 @@ export class ExportMessagePDFUseCase {
             }
         }
 
+        const pdfMake = await loadPdfMake()
         pdfMake.setFonts(fonts)
 
         const docDefinition: TDocumentDefinitions = {

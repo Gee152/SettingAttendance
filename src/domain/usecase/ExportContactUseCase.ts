@@ -1,7 +1,7 @@
 import { ListContactRepository } from "../repository/contact"
 import * as fastcsv from 'fast-csv'
-import pdfMake from 'pdfmake'
-import { TDocumentDefinitions } from 'pdfmake/interfaces'
+import type { TDocumentDefinitions } from 'pdfmake/interfaces'
+import { loadPdfMake } from './pdfmake-loader'
 import path from 'path'
 
 export class ExportContactCSVUseCase {
@@ -50,6 +50,7 @@ export class ExportContactPDFUseCase {
             }
         }
 
+        const pdfMake = await loadPdfMake()
         pdfMake.setFonts(fonts)
 
         const docDefinition: TDocumentDefinitions = {
