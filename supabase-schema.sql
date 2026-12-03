@@ -78,7 +78,7 @@ CREATE TABLE IF NOT EXISTS public.proposal (
 );
 
 CREATE TABLE IF NOT EXISTS public.contact (
-  id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+  contact_id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
   user_id varchar NOT NULL,
   phone_number varchar(15) NOT NULL,
   name varchar(120) NOT NULL,
