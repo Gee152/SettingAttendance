@@ -141,3 +141,16 @@ CREATE INDEX IF NOT EXISTS idx_proposal_supervisor_lower ON public.proposal (LOW
 CREATE INDEX IF NOT EXISTS idx_permissions_user_id ON public.permissions (user_id);
 CREATE INDEX IF NOT EXISTS idx_users_supervisor_id ON public.users (supervisor_id);
 CREATE INDEX IF NOT EXISTS idx_steps_prospecto_proposal_id ON public."stepsPropscto" (proposal_id);
+
+-- 4. Segurança (Row Level Security): bloqueia acesso via chaves anon/authenticated do Data API,
+-- mantendo acesso exclusivo para o backend Express/TypeORM (role postgres).
+ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.permissions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.proposal ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.contact ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.campaigns ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.kanban_steps ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public."stepsPropscto" ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon, authenticated;
