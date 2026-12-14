@@ -24,6 +24,9 @@ export class UserEntity {
   @Column({ default: false })
     public isActive!: boolean
 
+  @Column({ name: 'tour_completed', default: false })
+    public tourCompleted!: boolean
+
   @CreateDateColumn()
     public createdAt!: Date
 
@@ -40,6 +43,7 @@ export class UserEntity {
     createdAt: Date,
     updatedAt: Date,
     supervisorID: string | null = null,
+    tourCompleted: boolean = false,
   ) {
     this.userID = userID
     this.name = name
@@ -48,6 +52,7 @@ export class UserEntity {
     this.role = role || 'VENDEDOR'
     this.supervisorID = supervisorID
     this.isActive = isActive || false
+    this.tourCompleted = tourCompleted || false
     this.createdAt = createdAt
     this.updatedAt = updatedAt
   }
