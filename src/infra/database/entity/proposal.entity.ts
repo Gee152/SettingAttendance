@@ -96,6 +96,12 @@ export class ProposalModel {
     @Column({ name: 'is_active', type: 'boolean', default: true })
     public isActive: boolean
 
+    @Column({ name: 'segment', type: 'varchar', length: 40, default: 'PLANO_SAUDE' })
+    public segment: string
+
+    @Column({ name: 'segment_data', type: 'jsonb', nullable: true })
+    public segmentData: Record<string, any> | null
+
     constructor(
         proposalID: string | null,
         address: string,
@@ -125,7 +131,9 @@ export class ProposalModel {
         admFee: number,
         supervisor: string,
         status: ProposalStatus,
-        isActive: boolean
+        isActive: boolean,
+        segment: string = 'PLANO_SAUDE',
+        segmentData: Record<string, any> | null = null
     ) {
         this.proposalID = proposalID
         this.address = address
@@ -156,5 +164,7 @@ export class ProposalModel {
         this.supervisor = supervisor
         this.status = status
         this.isActive = isActive
+        this.segment = segment || 'PLANO_SAUDE'
+        this.segmentData = segmentData
     }
 }

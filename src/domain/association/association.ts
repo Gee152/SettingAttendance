@@ -22,7 +22,7 @@ class CampaignAssociation {
 class ContactAssociation {
   public contactID: string
   public userID: string
-  public phoneNumber: string
+  public phoneNumber: string | null
   public name: string
   public tags: string[] | null
   public createdAt: Date
@@ -31,7 +31,7 @@ class ContactAssociation {
   constructor(
     contactID: string,
     userID: string,
-    phoneNumber: string,
+    phoneNumber: string | null,
     name: string,
     tags: string[] | null,
     createdAt: Date,
