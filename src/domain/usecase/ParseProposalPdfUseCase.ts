@@ -308,13 +308,17 @@ export class ParseProposalPdfUseCase {
       const canalDemaisRegioes = pick(/\b(0800-970-0500)\b/)
       const canalTdd = pick(/\b(0800-702-2242)\b/)
       const vendedorNome =
+        pick(/Nome completo do angariador\s*\/?\s*vendedor\s*:?\s*([A-ZÀ-ÿ][A-Za-zÀ-ÿ\s]{4,80}?)(?=CPF|E-mail|C[óo]digo|Supervisor|\n|$)/i) ||
         pick(/Vendedor\s*\/?\s*Angariador[\s:]*([A-ZÀ-ÿ][A-Za-zÀ-ÿ\s]{4,80}?)(?=CPF|E-mail|C[óo]digo|Supervisor|\n|$)/i) ||
         pick(/Nome\s*do\s*(?:Vendedor|Angariador|Corretor)[\s:]*([A-ZÀ-ÿ][A-Za-zÀ-ÿ\s]{4,80}?)(?=CPF|E-mail|C[óo]digo|\n|$)/i)
       const vendedorCpf =
+        pick(/CPF do angariador\s*\/?\s*vendedor\s*:?\s*(\d{3}\.?\d{3}\.?\d{3}-?\d{2}|\d{11})/i) ||
         pick(/(?:Angariador|Vendedor|Corretor)[\s\S]{0,180}?CPF[:\s]*(\d{3}\.?\d{3}\.?\d{3}-?\d{2}|\d{11})/i)
       const vendedorEmail =
+        pick(/E-mail do angariador\s*\/?\s*vendedor?\s*:?\s*([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,3})/i) ||
         pick(/(?:Angariador|Vendedor|Corretor)[\s\S]{0,220}?([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,3})/i)
       const vendedorCodigo =
+        pick(/C[óo]digo de identifica[çc][ãa]o do angariador\s*:?\s*(\d{4,12})/i) ||
         pick(/(?:C[óo]digo\s*(?:de\s*identifica[çc][ãa]o|do\s*(?:vendedor|angariador|corretor)))\s*:?\s*(\d{4,12})/i) ||
         pick(/(?:C[óo]digo de identifica[çc][ãa]o|C[óo]digo)\s*:?\s*(\d{4,12})/i)
       const rawSupervisorNome =
