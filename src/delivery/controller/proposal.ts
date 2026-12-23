@@ -18,6 +18,10 @@ import {
   ParseProposalPdfUseCase,
   ParseProposalPdfUseCaseRequest
 } from "../../domain/usecase/ParseProposalPdfUseCase"
+import {
+  CreateContractUploadUrlUseCase,
+  CreateContractUploadUrlUseCaseRequest
+} from "../../domain/usecase/CreateContractUploadUrlUseCase"
 import { UserRole } from "../../domain/association/association"
 import { SuccessResponse } from "../response/response"
 
@@ -124,7 +128,18 @@ class ParseProposalPdfController {
     }
 }
 
+class CreateContractUploadUrlController {
+    async createContractUploadUrl(req: Request, res: Response): Promise<void> {
+        const { fileName } = req.body || {}
+        const ucReq = new CreateContractUploadUrlUseCaseRequest(fileName)
+        const usecase = new CreateContractUploadUrlUseCase()
+        const ucRes = await usecase.execute(ucReq)
+        new SuccessResponse().success(res, ucRes)
+    }
+}
+
 export {
     CreateProposalController, GetProposalController, UpdateProposalController, 
-    DeleteProposalController, ListProposalController, ParseProposalPdfController
+    DeleteProposalController, ListProposalController, ParseProposalPdfController,
+    CreateContractUploadUrlController
 }
