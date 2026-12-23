@@ -14,6 +14,10 @@ import {
   DeleteProposalUseCase, 
   ListProposalUseCase 
 } from "../../domain/usecase/ProposalUseCase"
+import {
+  ParseProposalPdfUseCase,
+  ParseProposalPdfUseCaseRequest
+} from "../../domain/usecase/ParseProposalPdfUseCase"
 import { UserRole } from "../../domain/association/association"
 import { SuccessResponse } from "../response/response"
 
@@ -110,7 +114,17 @@ class ListProposalController {
     }
 }
 
+class ParseProposalPdfController {
+    async parseProposalPdf(req: Request, res: Response): Promise<void> {
+        const { fileBase64, fileName } = req.body || {}
+        const ucReq = new ParseProposalPdfUseCaseRequest(fileBase64, fileName)
+        const usecase = new ParseProposalPdfUseCase()
+        const ucRes = await usecase.execute(ucReq)
+        new SuccessResponse().success(res, ucRes)
+    }
+}
+
 export {
     CreateProposalController, GetProposalController, UpdateProposalController, 
-    DeleteProposalController, ListProposalController
+    DeleteProposalController, ListProposalController, ParseProposalPdfController
 }
