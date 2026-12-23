@@ -270,7 +270,9 @@ export class ParseProposalPdfUseCase {
       const text = extractTextFromPdfBuffer(pdfBuffer)
       const pick = (regex: RegExp) => text.match(regex)?.[1]?.trim()
 
-      const proposalNumber = pick(/Proposta\s*n[º°]?\s*:?\s*(\d{5,12})/i)
+      const proposalNumber =
+        pick(/Proposta\s*(?:n[º°]?|num(?:ero)?\.?)?\s*:?\s*(\d{6,12})/i) ||
+        pick(/n[º°]\s*da\s*proposta\s*:?\s*(\d{6,12})/i)
       const holder =
         pick(/Nome completo\s*([A-ZÀ-ÿ][A-ZÀ-ÿ\s]{4,80}?)(?=Nome da m[ãa]e|CPF|Data)/i) ||
         extractHolderFromFilename(req.fileName)
@@ -305,12 +307,20 @@ export class ParseProposalPdfUseCase {
       const canalCapitais = pick(/\b(4004-5900)\b/)
       const canalDemaisRegioes = pick(/\b(0800-970-0500)\b/)
       const canalTdd = pick(/\b(0800-702-2242)\b/)
-      const vendedorNome = pick(/Vendedor\s*\/?\s*Angariador\s*:?\s*([A-ZÀ-ÿ][A-Za-zÀ-ÿ\s]{4,80}?)(?=CPF|E-mail|C[óo]digo|$)/i)
-      const vendedorCpf = pick(/Angariador[\s\S]{0,160}?CPF[:\s]*(\d{3}\.?\d{3}\.?\d{3}-?\d{2})/i)
-      const vendedorEmail = pick(/Angariador[\s\S]{0,200}?([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,3})/i)
-      const vendedorCodigo = pick(/(?:C[óo]digo de identifica[çc][ãa]o|C[óo]digo)\s*:?\s*(\d{4,12})/i)
-      const supervisorNome = pick(/Supervisor\s*:?\s*([A-ZÀ-ÿ][A-Za-zÀ-ÿ\s]{3,80}?)(?=CPF|CNPJ|$)/i)
-      const supervisorDoc = pick(/Supervisor[\s\S]{0,120}?(?:CPF|CNPJ)[:\s]*(\d{2,3}\.?\d{3}\.?\d{3}[/-]?\d{2,4}-?\d{2})/i)
+      const vendedorNome =
+        pick(/Vendedor\s*\/?\s*Angariador[\s:]*([A-ZÀ-ÿ][A-Za-zÀ-ÿ\s]{4,80}?)(?=CPF|E-mail|C[óo]digo|Supervisor|\n|$)/i) ||
+        pick(/Nome\s*do\s*(?:Vendedor|Angariador|Corretor)[\s:]*([A-ZÀ-ÿ][A-Za-zÀ-ÿ\s]{4,80}?)(?=CPF|E-mail|C[óo]digo|\n|$)/i)
+      const vendedorCpf =
+        pick(/(?:Angariador|Vendedor|Corretor)[\s\S]{0,180}?CPF[:\s]*(\d{3}\.?\d{3}\.?\d{3}-?\d{2}|\d{11})/i)
+      const vendedorEmail =
+        pick(/(?:Angariador|Vendedor|Corretor)[\s\S]{0,220}?([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,3})/i)
+      const vendedorCodigo =
+        pick(/(?:C[óo]digo\s*(?:de\s*identifica[çc][ãa]o|do\s*(?:vendedor|angariador|corretor)))\s*:?\s*(\d{4,12})/i) ||
+        pick(/(?:C[óo]digo de identifica[çc][ãa]o|C[óo]digo)\s*:?\s*(\d{4,12})/i)
+      const supervisorNome =
+        pick(/Supervisor[\s:]*([A-ZÀ-ÿ][A-Za-zÀ-ÿ\s]{3,80}?)(?=CPF|CNPJ|\n|$)/i)
+      const supervisorDoc =
+        pick(/Supervisor[\s\S]{0,120}?(?:CPF|CNPJ)[:\s]*(\d{2,3}\.?\d{3}\.?\d{3}[/-]?\d{2,4}-?\d{2}|\d{11}|\d{14})/i)
       const typeOfContract =
         administradoraNome || (/coletiva por ades[ãa]o/i.test(text) ? 'Coletivo por Adesão' : undefined)
       const priceRaw = pick(/Valor total em R\$\s*:?\s*([\d.,]+)/i)
@@ -403,7 +413,6 @@ export class ParseProposalPdfUseCase {
         ...(UF ? { UF } : {}),
         ...(address ? { address } : {}),
         ...(numberResident ? { numberResident } : {}),
-        ...(lead ? { lead } : {}),
         ...(codOperator ? { codOperator } : {}),
         ...(typeOfContract ? { typeOfContract } : {}),
         ...(administradoraNome ? { office: administradoraNome } : {}),
