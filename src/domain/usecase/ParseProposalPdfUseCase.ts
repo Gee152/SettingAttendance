@@ -347,6 +347,16 @@ export class ParseProposalPdfUseCase {
         })
       }
 
+      const isSulAmerica = /sul\s*am[ée]rica/i.test(operadoraNome || text)
+      const appLinks = isSulAmerica
+        ? {
+            android:
+              'https://play.google.com/store/apps/details?id=br.com.sulamerica.sam.saude&hl=pt_BR',
+            iphone:
+              'https://apps.apple.com/br/app/sulam%C3%A9rica-sa%C3%BAde/id492556516',
+          }
+        : { android: null, iphone: null }
+
       const structured = {
         documento: {
           numero_proposta: proposalNumber || null,
@@ -362,6 +372,7 @@ export class ParseProposalPdfUseCase {
           codigo_ans: codOperator || null,
           site: operadoraSite || null,
           politica_privacidade_url: politicaPrivacidadeUrl || null,
+          app_links: appLinks,
           canais_atendimento: {
             capitais: canalCapitais || null,
             demais_regioes: canalDemaisRegioes || null,
@@ -423,6 +434,13 @@ export class ParseProposalPdfUseCase {
           : {}),
         ...(contractReadjustment ? { contractReadjustment } : {}),
         ...(contractPrice !== undefined ? { contractPrice } : {}),
+        ...(profissao ? { profissao } : {}),
+        segmentData: {
+          profissao: profissao || null,
+          operadora: structured.operadora,
+          administradora_beneficios: structured.administradora_beneficios,
+          vendedor_angariador: structured.vendedor_angariador,
+        },
         dependents: dependentsList.length > 0,
         dependentsList,
       }
