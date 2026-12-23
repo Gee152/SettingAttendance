@@ -11,12 +11,14 @@ const MAX_STREAM_INFLATED_BYTES = 5 * 1024 * 1024 // 5 MB per stream (anti-zip-b
 const MAX_TOTAL_INFLATED_BYTES = 30 * 1024 * 1024 // 30 MB total
 
 export class ParseProposalPdfUseCaseRequest {
-  fileBase64: string
+  fileBase64?: string
   fileName?: string
+  rawText?: string
 
-  constructor(fileBase64: string, fileName?: string) {
+  constructor(fileBase64?: string, fileName?: string, rawText?: string) {
     this.fileBase64 = fileBase64
     this.fileName = fileName
+    this.rawText = rawText
   }
 }
 
@@ -205,39 +207,43 @@ function extractTextFromPdfBuffer(pdfBuffer: Buffer): string {
 export class ParseProposalPdfUseCase {
   async execute(req: ParseProposalPdfUseCaseRequest): Promise<ParseProposalPdfUseCaseResponse> {
     try {
-      const rawBase64 = (req.fileBase64 || '').replace(/^data:application\/pdf;base64,/i, '').trim()
-      if (!rawBase64) {
-        console.log(TAG_PRE_CONDITION_ERROR, 'fileBase64 obrigatório')
-        return new ParseProposalPdfUseCaseResponse(
-          null,
-          new PreconditionError('Envie o arquivo PDF em base64.')
-        )
-      }
+      let text = (req.rawText || '').trim()
 
-      const pdfBuffer = Buffer.from(rawBase64, 'base64')
-      if (pdfBuffer.length === 0) {
-        return new ParseProposalPdfUseCaseResponse(
-          null,
-          new PreconditionError('Arquivo PDF vazio ou base64 inválido.')
-        )
-      }
+      if (!text) {
+        const rawBase64 = (req.fileBase64 || '').replace(/^data:application\/pdf;base64,/i, '').trim()
+        if (!rawBase64) {
+          console.log(TAG_PRE_CONDITION_ERROR, 'fileBase64 ou rawText obrigatório')
+          return new ParseProposalPdfUseCaseResponse(
+            null,
+            new PreconditionError('Envie o texto extraído ou o arquivo PDF.')
+          )
+        }
 
-      if (pdfBuffer.length > MAX_PDF_BYTES) {
-        return new ParseProposalPdfUseCaseResponse(
-          null,
-          new PreconditionError('Arquivo PDF excede o limite máximo de 15 MB.')
-        )
-      }
+        const pdfBuffer = Buffer.from(rawBase64, 'base64')
+        if (pdfBuffer.length === 0) {
+          return new ParseProposalPdfUseCaseResponse(
+            null,
+            new PreconditionError('Arquivo PDF vazio ou base64 inválido.')
+          )
+        }
 
-      const header = pdfBuffer.subarray(0, 5).toString('ascii')
-      if (header !== '%PDF-') {
-        return new ParseProposalPdfUseCaseResponse(
-          null,
-          new PreconditionError('O arquivo enviado não é um PDF válido (assinatura %PDF- ausente).')
-        )
-      }
+        if (pdfBuffer.length > MAX_PDF_BYTES) {
+          return new ParseProposalPdfUseCaseResponse(
+            null,
+            new PreconditionError('Arquivo PDF excede o limite máximo de 15 MB.')
+          )
+        }
 
-      const text = extractTextFromPdfBuffer(pdfBuffer)
+        const header = pdfBuffer.subarray(0, 5).toString('ascii')
+        if (header !== '%PDF-') {
+          return new ParseProposalPdfUseCaseResponse(
+            null,
+            new PreconditionError('O arquivo enviado não é um PDF válido (assinatura %PDF- ausente).')
+          )
+        }
+
+        text = extractTextFromPdfBuffer(pdfBuffer)
+      }
       const pick = (regex: RegExp) => text.match(regex)?.[1]?.trim()
 
       const proposalNumber = pick(/Proposta\s*n[º°]?\s*:?\s*(\d{5,12})/i)
