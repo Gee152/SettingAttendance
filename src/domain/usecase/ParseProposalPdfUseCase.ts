@@ -292,9 +292,27 @@ export class ParseProposalPdfUseCase {
       )
       const contractReadjustment = addOneYearIso(contractImplementation)
       const codOperator = pick(/C[óo]digo ANS\s*:?\s*(\d{3}\.\d{3}\/\d{2}-\d)/i)
-      const typeOfContract = /coletiva por ades[ãa]o/i.test(text)
-        ? 'Coletivo por Adesão'
-        : undefined
+      const profissao = pick(/Profiss[ãa]o\s*\/?\s*forma[çc][ãa]o\s*:?\s*([A-Za-zÀ-ÿ\s]{3,50}?)(?=Cargo|N[º°]|$)/i)
+      const administradoraNome =
+        pick(/(Qualicorp Administradora de Benef[íi]cios S\.A\.)/i) ||
+        pick(/Administradora de Benef[íi]cios\s*:?\s*([A-Za-zÀ-ÿ0-9\s.,&/-]{3,80})/i)
+      const operadoraNome =
+        pick(/(Sul\s*Am[ée]rica Companhia de Seguro Sa[úu]de)/i) ||
+        pick(/Operadora\s*:?\s*([A-Za-zÀ-ÿ0-9\s.,&/-]{3,80})/i)
+      const operadoraCnpj = pick(/CNPJ[:\s]*(\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2})/i)
+      const operadoraSite = pick(/(https?:\/\/(?:www\.)?sulamerica\.com\.br[^\s]*)/i)
+      const politicaPrivacidadeUrl = pick(/(https?:\/\/portal\.sulamericaseguros\.com\.br\/politica-de-privacidade\/?)/i)
+      const canalCapitais = pick(/\b(4004-5900)\b/)
+      const canalDemaisRegioes = pick(/\b(0800-970-0500)\b/)
+      const canalTdd = pick(/\b(0800-702-2242)\b/)
+      const vendedorNome = pick(/Vendedor\s*\/?\s*Angariador\s*:?\s*([A-ZÀ-ÿ][A-Za-zÀ-ÿ\s]{4,80}?)(?=CPF|E-mail|C[óo]digo|$)/i)
+      const vendedorCpf = pick(/Angariador[\s\S]{0,160}?CPF[:\s]*(\d{3}\.?\d{3}\.?\d{3}-?\d{2})/i)
+      const vendedorEmail = pick(/Angariador[\s\S]{0,200}?([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,3})/i)
+      const vendedorCodigo = pick(/(?:C[óo]digo de identifica[çc][ãa]o|C[óo]digo)\s*:?\s*(\d{4,12})/i)
+      const supervisorNome = pick(/Supervisor\s*:?\s*([A-ZÀ-ÿ][A-Za-zÀ-ÿ\s]{3,80}?)(?=CPF|CNPJ|$)/i)
+      const supervisorDoc = pick(/Supervisor[\s\S]{0,120}?(?:CPF|CNPJ)[:\s]*(\d{2,3}\.?\d{3}\.?\d{3}[/-]?\d{2,4}-?\d{2})/i)
+      const typeOfContract =
+        administradoraNome || (/coletiva por ades[ãa]o/i.test(text) ? 'Coletivo por Adesão' : undefined)
       const priceRaw = pick(/Valor total em R\$\s*:?\s*([\d.,]+)/i)
       const contractPrice = priceRaw
         ? Number(priceRaw.replace(/\.(?=\d{3}(?:[,.]|$))/g, '').replace(',', '.')) || undefined
@@ -325,8 +343,20 @@ export class ParseProposalPdfUseCase {
           tipo: typeOfContract || null,
           inicio_vigencia: contractImplementation || null,
         },
+        administradora_beneficios: {
+          nome: administradoraNome || null,
+        },
         operadora: {
-          registro_ans: codOperator || null,
+          nome: operadoraNome || null,
+          cnpj: operadoraCnpj || null,
+          codigo_ans: codOperator || null,
+          site: operadoraSite || null,
+          politica_privacidade_url: politicaPrivacidadeUrl || null,
+          canais_atendimento: {
+            capitais: canalCapitais || null,
+            demais_regioes: canalDemaisRegioes || null,
+            deficientes_auditivos_tdd: canalTdd || null,
+          },
         },
         entidade_associativa: {
           sigla: lead || null,
@@ -336,6 +366,7 @@ export class ParseProposalPdfUseCase {
           cpf: cpf || null,
           rg: { numero: identity || null },
           data_nascimento: dateOfBirth || null,
+          profissao: profissao || null,
           contato: {
             email: email || null,
             telefone: whatsapp || null,
@@ -345,6 +376,16 @@ export class ParseProposalPdfUseCase {
             numero: numberResident || null,
             cep: zipCode || null,
             uf: UF || null,
+          },
+        },
+        vendedor_angariador: {
+          nome_completo: vendedorNome || null,
+          cpf: vendedorCpf || null,
+          email: vendedorEmail || null,
+          codigo_identificacao: vendedorCodigo || null,
+          supervisor: {
+            nome: supervisorNome || null,
+            cpf_ou_cnpj: supervisorDoc || null,
           },
         },
         dependentes: dependentsList,
@@ -365,11 +406,14 @@ export class ParseProposalPdfUseCase {
         ...(lead ? { lead } : {}),
         ...(codOperator ? { codOperator } : {}),
         ...(typeOfContract ? { typeOfContract } : {}),
+        ...(administradoraNome ? { office: administradoraNome } : {}),
+        ...(vendedorNome ? { broker: vendedorNome } : {}),
+        ...(supervisorNome ? { supervisor: supervisorNome } : {}),
         ...(contractImplementation
           ? { contractImplementation, billExpiration: contractImplementation }
           : {}),
         ...(contractReadjustment ? { contractReadjustment } : {}),
-        ...(contractPrice ? { contractPrice } : {}),
+        ...(contractPrice !== undefined ? { contractPrice } : {}),
         dependents: dependentsList.length > 0,
         dependentsList,
       }
