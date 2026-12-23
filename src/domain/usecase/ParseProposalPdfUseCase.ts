@@ -426,7 +426,6 @@ export class ParseProposalPdfUseCase {
         ...(numberResident ? { numberResident } : {}),
         ...(codOperator ? { codOperator } : {}),
         ...(typeOfContract ? { typeOfContract } : {}),
-        ...(administradoraNome ? { office: administradoraNome } : {}),
         ...(vendedorNome ? { broker: vendedorNome } : {}),
         ...(supervisorNome ? { supervisor: supervisorNome } : {}),
         ...(contractImplementation
