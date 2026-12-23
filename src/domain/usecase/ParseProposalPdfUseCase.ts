@@ -317,8 +317,12 @@ export class ParseProposalPdfUseCase {
       const vendedorCodigo =
         pick(/(?:C[óo]digo\s*(?:de\s*identifica[çc][ãa]o|do\s*(?:vendedor|angariador|corretor)))\s*:?\s*(\d{4,12})/i) ||
         pick(/(?:C[óo]digo de identifica[çc][ãa]o|C[óo]digo)\s*:?\s*(\d{4,12})/i)
-      const supervisorNome =
+      const rawSupervisorNome =
         pick(/Supervisor[\s:]*([A-ZÀ-ÿ][A-Za-zÀ-ÿ\s]{3,80}?)(?=CPF|CNPJ|\n|$)/i)
+      const supervisorNome =
+        rawSupervisorNome && !/^(cpf|cnpj|ou|nome|n[ãa]o|vazio|null)\b/i.test(rawSupervisorNome)
+          ? rawSupervisorNome
+          : undefined
       const supervisorDoc =
         pick(/Supervisor[\s\S]{0,120}?(?:CPF|CNPJ)[:\s]*(\d{2,3}\.?\d{3}\.?\d{3}[/-]?\d{2,4}-?\d{2}|\d{11}|\d{14})/i)
       const typeOfContract =
