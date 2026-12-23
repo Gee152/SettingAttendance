@@ -75,7 +75,7 @@ export class ExportContactPDFUseCase {
                             ...contacts.map(c => [
                                 { text: c.contactID },
                                 { text: c.name },
-                                { text: c.phoneNumber },
+                                { text: c.phoneNumber ?? 'N/A' },
                                 { text: c.tags?.join(', ') || 'N/A' },
                                 { text: c.createdAt.toLocaleDateString('pt-BR') }
                             ])
