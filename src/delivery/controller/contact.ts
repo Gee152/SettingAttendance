@@ -5,17 +5,11 @@ import { SuccessResponse } from "../response/response"
 
 class CreateContactController {
   async createContact(req: Request, res: Response): Promise<void> {
-      const { userID, name, phoneNumber, phone, tags } = req.body
-      const safePhone = String(phoneNumber || phone || "").slice(0, 15)
-      const safeTags = Array.isArray(tags)
-        ? tags.join(", ").slice(0, 120)
-        : tags
-          ? String(tags).slice(0, 120)
-          : null
-      const ucReq = new CreateContactUseCaseRequest(userID || "system", name, safePhone, safeTags as any)
-      const usecase = new CreateContactUseCase()
-      const ucRes = await usecase.execute(ucReq)
-      new SuccessResponse().success(res, ucRes)
+    const { userID, name, phoneNumber, phone, tags } = req.body
+    const ucReq = new CreateContactUseCaseRequest(userID, name, phoneNumber || phone, tags)
+    const usecase = new CreateContactUseCase()
+    const ucRes = await usecase.execute(ucReq)
+    new SuccessResponse().success(res, ucRes)
   }
 }
 

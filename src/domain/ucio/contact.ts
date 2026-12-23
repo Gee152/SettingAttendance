@@ -2,7 +2,7 @@ import { ContactAssociation } from "../association/association"
 import { ErrorEntity } from "../association/error"
 
 class CreateContactUseCaseRequest {
-  public userID: string
+  public userID: string | "system"
   public name: string
   public phoneNumber: string
   public tags: string[] | null

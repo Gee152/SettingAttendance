@@ -12,14 +12,28 @@ export class CreateContactUseCase {
 
     async execute(req: CreateContactUseCaseRequest): Promise<CreateContactUseCaseResponse> {
         try {
-            const error = await this.validate.createContactValidate(req)
+            const safePhone = String(req.phoneNumber || "").slice(0, 15)
+            const safeTags = Array.isArray(req.tags)
+                ? req.tags.join(", ").slice(0, 120)
+                : req.tags
+                    ? String(req.tags).slice(0, 120)
+                    : null
+
+            const normalizedReq: CreateContactUseCaseRequest = {
+                ...req,
+                userID: req.userID || "system",
+                phoneNumber: safePhone,
+                tags: safeTags as any,
+            }
+
+            const error = await this.validate.createContactValidate(normalizedReq)
             if (!error) {
                 await this.repository.createContact({
                     contactID: uuidv4(),
-                    userID: req.userID,
-                    name: req.name,
-                    phoneNumber: req.phoneNumber,
-                    tags: req.tags,
+                    userID: normalizedReq.userID,
+                    name: normalizedReq.name,
+                    phoneNumber: normalizedReq.phoneNumber,
+                    tags: normalizedReq.tags,
                     createdAt: new Date(),
                     updatedAt: new Date()
                 })
