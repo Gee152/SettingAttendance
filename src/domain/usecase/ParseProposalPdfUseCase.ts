@@ -271,6 +271,7 @@ export class ParseProposalPdfUseCase {
       const pick = (regex: RegExp) => text.match(regex)?.[1]?.trim()
 
       const proposalNumber =
+        pick(/Contrato de Ades[ãa]o\s*Proposta\s*n[º°]?:?\s*(\d{6,12})/i) ||
         pick(/Proposta\s*(?:n[º°]?|num(?:ero)?\.?)?\s*:?\s*(\d{6,12})/i) ||
         pick(/n[º°]\s*da\s*proposta\s*:?\s*(\d{6,12})/i)
       const holder =
@@ -293,7 +294,11 @@ export class ParseProposalPdfUseCase {
         pick(/In[ií]cio da vig[êe]ncia[^0-9]*(\d{2}\/\d{2}\/\d{4})/i)
       )
       const contractReadjustment = addOneYearIso(contractImplementation)
-      const codOperator = pick(/C[óo]digo ANS\s*:?\s*(\d{3}\.\d{3}\/\d{2}-\d)/i)
+      const codOperator =
+        pick(/N[º°]\s*de\s*registro\s*na\s*ANS\s*:?\s*(\d{6})/i) ||
+        pick(/registro\s*na\s*ANS\s*n[º°]?\s*:?\s*(\d{6})/i) ||
+        pick(/ANS\s*n[º°]\s*(006246|\d{6})/i) ||
+        pick(/C[óo]digo ANS\s*:?\s*(\d{3}\.\d{3}\/\d{2}-\d)/i)
       const profissao = pick(/Profiss[ãa]o\s*\/?\s*forma[çc][ãa]o\s*:?\s*([A-Za-zÀ-ÿ\s]{3,50}?)(?=Cargo|N[º°]|$)/i)
       const administradoraNome =
         pick(/(Qualicorp Administradora de Benef[íi]cios S\.A\.)/i) ||
