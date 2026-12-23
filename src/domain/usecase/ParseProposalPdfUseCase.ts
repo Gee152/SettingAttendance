@@ -336,6 +336,10 @@ export class ParseProposalPdfUseCase {
         pick(/Supervisor[\s\S]{0,120}?(?:CPF|CNPJ)[:\s]*(\d{2,3}\.?\d{3}\.?\d{3}[/-]?\d{2,4}-?\d{2}|\d{11}|\d{14})/i)
       const typeOfContract =
         administradoraNome || (/coletiva por ades[ãa]o/i.test(text) ? 'Coletivo por Adesão' : undefined)
+      const selectedPlanMatch = text.match(
+        /\bX\s+((?:Direto|Cl[áa]ssico|Especial|Executivo)[A-Za-zÀ-ÿ0-9.\s]{4,80}?)(?=\s+Coparticipa|\s+\d{3}\.\d{3}|$)/i
+      )
+      const selectedPlan = selectedPlanMatch?.[1]?.replace(/\s+/g, ' ').trim()
       const priceRaw = pick(/Valor total em R\$\s*:?\s*([\d.,]+)/i)
       const contractPrice = priceRaw
         ? Number(priceRaw.replace(/\.(?=\d{3}(?:[,.]|$))/g, '').replace(',', '.')) || undefined
@@ -437,6 +441,7 @@ export class ParseProposalPdfUseCase {
         ...(UF ? { UF } : {}),
         ...(address ? { address } : {}),
         ...(numberResident ? { numberResident } : {}),
+        ...(selectedPlan ? { plan: selectedPlan } : {}),
         ...(codOperator ? { codOperator } : {}),
         ...(typeOfContract ? { typeOfContract } : {}),
         ...(vendedorNome ? { broker: vendedorNome } : {}),
